@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poly Etch - 俄罗斯消除</title>
+    
+    <!-- 引入 Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              'orbitron': ['Orbitron', 'monospace'],
+              'rajdhani': ['Rajdhani', 'sans-serif'],
+            },
+            animation: {
+              'glow-pulse': 'glow-pulse 2s ease-in-out infinite',
+              'border-flow': 'border-flow 3s linear infinite',
+              'float-up': 'float-up 0.8s ease-out forwards',
+              'scale-in': 'scale-in 0.3s ease-out forwards',
+              'shake': 'shake 0.3s ease-out',
+              'gradient-shift': 'gradient-shift 8s ease infinite',
+            }
+          }
+        }
+      }
+    </script>
+    
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 引入 Babel 用于解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        /* 全局动画和自定义样式 */
+        @keyframes float-up {
+          0% { transform: translateY(0) scale(1); opacity: 1; }
+          100% { transform: translateY(-30px) scale(1.2); opacity: 0; }
+        }
+        
+        @keyframes glow-pulse {
+          0%, 100% { opacity: 0.5; }
+          50% { opacity: 1; }
+        }
+        
+        @keyframes border-flow {
+          0% { background-position: 0% 50%; }
+          100% { background-position: 200% 50%; }
+        }
+        
+        @keyframes scale-in {
+          0% { transform: scale(0.9); opacity: 0; }
+          100% { transform: scale(1); opacity: 1; }
+        }
+        
+        @keyframes shake {
+          0%, 100% { transform: translateX(0); }
+          20% { transform: translateX(-4px) rotate(-0.5deg); }
+          40% { transform: translateX(4px) rotate(0.5deg); }
+          60% { transform: translateX(-4px) rotate(-0.5deg); }
+          80% { transform: translateX(4px) rotate(0.5deg); }
+        }
+        
+        @keyframes gradient-shift {
+          0%, 100% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+        }
+        
+        @keyframes float {
+          0% { transform: translateY(0); opacity: 1; }
+          100% { transform: translateY(-20px); opacity: 0; }
+        }
+        
+        .animate-float {
+          animation: float-up 0.8s ease-out forwards;
+        }
+        
+        .bg-grid-pattern {
+          background-image: 
+            radial-gradient(circle at center, rgba(6, 182, 212, 0.03) 0%, transparent 70%),
+            linear-gradient(to right, rgba(6, 182, 212, 0.08) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(6, 182, 212, 0.08) 1px, transparent 1px);
+          background-size: 100% 100%, 3rem 3rem, 3rem 3rem;
+        }
+        
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: rgba(0, 0, 0, 0.3);
+          border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: linear-gradient(180deg, #06b6d4, #8b5cf6);
+          border-radius: 3px;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0c0a1d 0%, #1a0a2e 50%, #0f172a 100%);
+            background-size: 400% 400%;
+            animation: gradient-shift 15s ease infinite;
+            color: white;
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Rajdhani', sans-serif;
+        }
+        
+        /* 玻璃态效果 */
+        .glass {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .glass-dark {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        /* 霓虹边框效果 */
+        .neon-border {
+            position: relative;
+        }
+        .neon-border::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: linear-gradient(90deg, #06b6d4, #8b5cf6, #ec4899, #06b6d4);
+            background-size: 200% 100%;
+            animation: border-flow 3s linear infinite;
+            border-radius: inherit;
+            z-index: -1;
+            opacity: 0.7;
+        }
+        .neon-border::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: inherit;
+            border-radius: inherit;
+            z-index: -1;
+        }
+        
+        /* 宝石悬浮光效 */
+        .gem-glow {
+            position: relative;
+        }
+        .gem-glow::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            background: inherit;
+            filter: blur(8px);
+            opacity: 0.5;
+            z-index: -1;
+            border-radius: inherit;
+        }
+        
+        /* 按钮悬停效果 */
+        .btn-glow {
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        .btn-glow::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 70%);
+            transition: all 0.5s ease;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+        }
+        .btn-glow:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        /* 卡片发光边框 */
+        .card-active {
+            box-shadow: 
+                0 0 20px rgba(6, 182, 212, 0.3),
+                0 0 40px rgba(6, 182, 212, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+        
+        /* CRT扫描线优化 */
+        .scanlines {
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 0, 0, 0.1) 2px,
+                rgba(0, 0, 0, 0.1) 4px
+            );
+        }
+        
+        /* HP变化闪烁动画 */
+        @keyframes hp-change {
+            0%, 100% { opacity: 1; }
+            25% { opacity: 0.5; }
+            50% { opacity: 1; }
+            75% { opacity: 0.5; }
+        }
+        .animate-hp-change {
+            animation: hp-change 0.4s ease-out;
+        }
+        
+        /* 升级脉冲动画 */
+        @keyframes level-up-pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-level-up {
+            animation: level-up-pulse 0.6s ease-in-out infinite;
+        }
+        
+        /* 奖励卡片入场动画 */
+        @keyframes card-enter {
+            0% { opacity: 0; transform: translateY(20px) scale(0.95); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-card-enter {
+            animation: card-enter 0.4s ease-out forwards;
+        }
+        
+        /* 数字跳动动画 */
+        @keyframes number-pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+        .animate-number-pop {
+            animation: number-pop 0.3s ease-out;
+        }
+        
+        /* 光芒扫过效果 */
+        @keyframes shine-sweep {
+            0% { transform: translateX(-100%) skewX(-15deg); }
+            100% { transform: translateX(200%) skewX(-15deg); }
+        }
+        .animate-shine {
+            animation: shine-sweep 1.5s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // 解构 React Hook
+        const { useState, useEffect, useCallback, useRef } = React;
+
+        // --- 图标组件 (替换 Lucide-React) ---
+        const IconBase = ({ children, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {children}
+            </svg>
+        );
+
+        const Heart = ({ className }) => <IconBase className={className}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></IconBase>;
+        const RefreshCw = ({ className }) => <IconBase className={className}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></IconBase>;
+        const Zap = ({ className }) => <IconBase className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></IconBase>;
+        const Skull = ({ className }) => <IconBase className={className}><path d="m12.5 17-.5-1-.5 1h1z"/><path d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="12" r="1"/></IconBase>;
+        const Play = ({ className }) => <IconBase className={className}><polygon points="5 3 19 12 5 21 5 3"/></IconBase>;
+
+        // --- 常量定义 ---
+
+        const COLORS = {
+          RED: 'bg-gradient-to-br from-rose-400 via-red-500 to-red-600 shadow-[0_0_20px_rgba(239,68,68,0.6),0_0_40px_rgba(239,68,68,0.3)]',
+          BLUE: 'bg-gradient-to-br from-sky-400 via-blue-500 to-blue-600 shadow-[0_0_20px_rgba(59,130,246,0.6),0_0_40px_rgba(59,130,246,0.3)]',
+          GREEN: 'bg-gradient-to-br from-emerald-400 via-green-500 to-green-600 shadow-[0_0_20px_rgba(34,197,94,0.6),0_0_40px_rgba(34,197,94,0.3)]',
+          YELLOW: 'bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-500 shadow-[0_0_20px_rgba(250,204,21,0.6),0_0_40px_rgba(250,204,21,0.3)]',
+          PURPLE: 'bg-gradient-to-br from-violet-400 via-purple-500 to-fuchsia-600 shadow-[0_0_20px_rgba(168,85,247,0.6),0_0_40px_rgba(168,85,247,0.3)]',
+        };
+
+        const GEM_TYPES = ['RED', 'BLUE', 'GREEN', 'YELLOW', 'PURPLE'];
+
+        // 所有mask都是四格大小
+        const SHAPES = {
+          O: { coords: [[0,0], [1,0], [0,1], [1,1]], name: 'CUBE' },
+          I: { coords: [[0,0], [0,1], [0,2], [0,3]], name: 'BEAM' },
+          T: { coords: [[0,0], [1,0], [2,0], [1,1]], name: 'T-SPIN' },
+          L: { coords: [[0,0], [0,1], [0,2], [1,2]], name: 'L-BLOCK' },
+          J: { coords: [[1,0], [1,1], [1,2], [0,2]], name: 'J-BLOCK' },
+          S: { coords: [[1,0], [2,0], [0,1], [1,1]], name: 'S-KEY' },
+          Z: { coords: [[0,0], [1,0], [1,1], [2,1]], name: 'Z-KEY' },
+        };
+
+        // 初始卡组
+        const INITIAL_DECK = [
+          { type: 'O', maxHp: 4, hp: 4, status: 'ACTIVE', id: 'init-1' },
+          { type: 'I', maxHp: 5, hp: 5, status: 'ACTIVE', id: 'init-2' },
+          { type: 'T', maxHp: 6, hp: 6, status: 'ACTIVE', id: 'init-3' },
+        ];
+
+        // --- 辅助函数 ---
+
+        const getGemColor = (level) => {
+          // 每3回合增加一种颜色：Lv1-3=2色, Lv4-6=3色, Lv7-9=4色, Lv10+=5色
+          const available = Math.min(5, 2 + Math.floor((level - 1) / 3));
+          const type = GEM_TYPES[Math.floor(Math.random() * available)];
+          return { type, css: COLORS[type], id: Math.random().toString(36).substr(2, 9) };
+        };
+
+        // 旋转坐标 (顺时针)
+        const rotateCoords = (coords) => {
+          return coords.map(([x, y]) => [y, -x]); // (x, y) -> (y, -x) 顺时针
+        };
+
+        // --- 主组件 ---
+
+        function PolyEtch() {
+          // --- 状态 ---
+          const [level, setLevel] = useState(1);
+          const [gameState, setGameState] = useState('START'); // START, PLAYING, LEVEL_CLEAR, GAME_OVER
+          const [grid, setGrid] = useState([]);
+          const [gridSize, setGridSize] = useState({ cols: 5, rows: 7 });
+          const [levelUpBonus, setLevelUpBonus] = useState(null); // 通关随机强化特效
+          const [molds, setMolds] = useState(INITIAL_DECK);
+          const [currentMoldIdx, setCurrentMoldIdx] = useState(0);
+          const [cursor, setCursor] = useState({ x: 3, y: 2, rotation: 0 });
+          const [effects, setEffects] = useState([]); // 浮动文字特效
+          const [shake, setShake] = useState(false); // 屏幕震动
+          const [previewData, setPreviewData] = useState({ damage: 0, targetColor: null, isPerfect: false });
+
+          // --- 初始化与关卡控制 ---
+
+          const initLevel = useCallback((lvl, currentDeck = null) => {
+            // 初始关卡 5×7，每2关长宽各增加1，最大 12×14
+            const cols = Math.min(12, 5 + Math.floor((lvl - 1) / 2));
+            const rows = Math.min(14, 7 + Math.floor((lvl - 1) / 2));
+            
+            // 生成网格
+            const newGrid = Array(rows).fill(null).map(() => 
+              Array(cols).fill(null).map(() => getGemColor(lvl))
+            );
+
+            setGridSize({ cols, rows });
+            setGrid(newGrid);
+            setCursor({ x: Math.floor(cols / 2), y: Math.floor(rows / 2), rotation: 0 });
+            
+            // 结算奖励已在进入LEVEL_CLEAR时处理，这里只需设置传入的卡组
+            if (currentDeck) setMolds(currentDeck);
+            
+            // 确保选中的模具是可用的
+            let startIdx = currentMoldIdx;
+            if (currentDeck && currentDeck[startIdx] && currentDeck[startIdx].status === 'BROKEN') {
+               const nextActive = currentDeck.findIndex(m => m.status === 'ACTIVE');
+               if (nextActive !== -1) startIdx = nextActive;
+            }
+            setCurrentMoldIdx(startIdx);
+            setGameState('PLAYING');
+          }, [currentMoldIdx]);
+
+          const startGame = () => {
+            setLevel(1);
+            setLevelUpBonus(null);
+            setMolds(JSON.parse(JSON.stringify(INITIAL_DECK))); // Deep copy
+            setCurrentMoldIdx(0);
+            initLevel(1, JSON.parse(JSON.stringify(INITIAL_DECK)));
+          };
+
+          // --- 核心逻辑 ---
+
+          const getCurrentShapeCoords = useCallback(() => {
+            const mold = molds[currentMoldIdx];
+            let coords = SHAPES[mold.type].coords;
+            for (let i = 0; i < cursor.rotation; i++) {
+              coords = rotateCoords(coords);
+            }
+            return coords;
+          }, [molds, currentMoldIdx, cursor.rotation]);
+
+          // 检查模具是否至少有一格在地图内 (Allow movement logic)
+          const isMoldInBounds = (testX, testY, testRotation) => {
+            const mold = molds[currentMoldIdx];
+            let coords = SHAPES[mold.type].coords;
+            for (let i = 0; i < testRotation; i++) coords = rotateCoords(coords);
+
+            // 只要有一个格子在界内 (0 <= x < cols, 0 <= y < rows) 就算合法
+            return coords.some(([dx, dy]) => {
+              const nx = testX + dx;
+              const ny = testY + dy;
+              return nx >= 0 && nx < gridSize.cols && ny >= 0 && ny < gridSize.rows;
+            });
+          };
+
+          // 扫描区域计算伤害和消除目标
+          const scanArea = () => {
+            const coords = getCurrentShapeCoords();
+            const counts = {};
+            let totalCells = coords.length;
+            let coveredGems = [];
+
+            coords.forEach(([dx, dy]) => {
+              const nx = cursor.x + dx;
+              const ny = cursor.y + dy;
+              
+              // 越界或空格不计入颜色统计，但计入总格子数(产生伤害)
+              if (nx >= 0 && nx < gridSize.cols && ny >= 0 && ny < gridSize.rows) {
+                const gem = grid[ny][nx];
+                if (gem) {
+                  counts[gem.type] = (counts[gem.type] || 0) + 1;
+                  coveredGems.push({ x: nx, y: ny, type: gem.type });
+                }
+              }
+            });
+
+            // 找出目标色
+            let targetColor = null;
+            let maxCount = 0;
+            Object.entries(counts).forEach(([color, count]) => {
+              if (count > maxCount) {
+                maxCount = count;
+                targetColor = color;
+              }
+            });
+
+            // 计算伤害: 总格子 - 目标色数量
+            // 如果没有任何颜色(全空或全界外)，视为全额伤害
+            const damage = totalCells - maxCount;
+            
+            return { damage, targetColor, coveredGems, totalCells };
+          };
+
+          // 更新预览数据 (用于UI反馈)
+          useEffect(() => {
+            if (gameState !== 'PLAYING') return;
+            const { damage, targetColor } = scanArea();
+            setPreviewData({ 
+              damage, 
+              targetColor, 
+              isPerfect: damage === 0 && targetColor !== null // 如果targetColor是null说明全是空的，不算完美
+            });
+          }, [cursor, grid, molds, currentMoldIdx, gameState]);
+
+          // 触发特效文字
+          const addEffect = (text, type = 'neutral') => {
+            const id = Math.random();
+            setEffects(prev => [...prev, { id, text, type, x: cursor.x, y: cursor.y }]);
+            setTimeout(() => {
+              setEffects(prev => prev.filter(e => e.id !== id));
+            }, 1000);
+          };
+
+          // 执行消除
+          const handleAction = () => {
+            const mold = molds[currentMoldIdx];
+            if (mold.status === 'BROKEN') return;
+            if (!isMoldInBounds(cursor.x, cursor.y, cursor.rotation)) return;
+
+            const { damage, targetColor, coveredGems } = scanArea();
+
+            // 没有任何目标物体的空挥
+            if (!targetColor && damage === 0) return; // 理论上damage=totalCells > 0, 这里防守一下
+
+            // 1. 扣血逻辑
+            const newMolds = [...molds];
+            const currentMold = { ...newMolds[currentMoldIdx] };
+            currentMold.hp -= damage;
+            
+            // 特效反馈
+            if (damage === 0) {
+              addEffect('PERFECT!', 'success');
+            } else {
+              addEffect(`-${damage} HP`, 'danger');
+              setShake(true);
+              setTimeout(() => setShake(false), 300);
+            }
+
+            if (currentMold.hp <= 0) {
+              currentMold.hp = 0;
+              currentMold.status = 'BROKEN';
+              addEffect('BROKEN!', 'danger');
+            }
+            newMolds[currentMoldIdx] = currentMold;
+            setMolds(newMolds);
+
+            // 2. 消除逻辑
+            if (targetColor) {
+              const newGrid = grid.map(row => [...row]);
+              coveredGems.forEach(({ x, y }) => {
+                newGrid[y][x] = null; // 消除
+              });
+              
+              // 重力下落
+              for (let x = 0; x < gridSize.cols; x++) {
+                let writeY = gridSize.rows - 1;
+                for (let y = gridSize.rows - 1; y >= 0; y--) {
+                  if (newGrid[y][x] !== null) {
+                    newGrid[writeY][x] = newGrid[y][x];
+                    if (writeY !== y) newGrid[y][x] = null;
+                    writeY--;
+                  }
+                }
+              }
+              setGrid(newGrid);
+
+              // 检查胜利
+              const remainingGems = newGrid.flat().filter(g => g !== null).length;
+              if (remainingGems === 0) {
+                // 立刻结算：所有mask获得1点最大血量和恢复1点血（死去的复活）
+                setTimeout(() => {
+                  const bonusMolds = newMolds.map(m => ({
+                    ...m,
+                    maxHp: m.maxHp + 1,
+                    hp: m.hp + 1,
+                    status: 'ACTIVE'
+                  }));
+                  setMolds(bonusMolds);
+                  setLevelUpBonus({ moldId: 'ALL', moldName: '全体模具' });
+                  setTimeout(() => setLevelUpBonus(null), 2500);
+                  setGameState('LEVEL_CLEAR');
+                }, 500);
+              }
+            }
+
+            // 3. 自动切换模具
+            if (currentMold.status === 'BROKEN') {
+              const nextActiveIdx = newMolds.findIndex(m => m.status === 'ACTIVE');
+              if (nextActiveIdx === -1) {
+                setGameState('GAME_OVER');
+              } else {
+                // 尝试切换，如果不合法则重置光标
+                let nextIdx = currentMoldIdx; 
+                // 简单循环找下一个
+                for(let i=0; i<newMolds.length; i++) {
+                   let tryIdx = (currentMoldIdx + i) % newMolds.length;
+                   if (newMolds[tryIdx].status === 'ACTIVE') {
+                     nextIdx = tryIdx;
+                     break;
+                   }
+                }
+                
+                setCurrentMoldIdx(nextIdx);
+                // 如果新模具在当前位置不合法，重置到中心
+                const tempMold = newMolds[nextIdx];
+                setCursor({ 
+                  x: Math.floor(gridSize.cols / 2), 
+                  y: Math.floor(gridSize.rows / 2), 
+                  rotation: 0 
+                });
+              }
+            }
+          };
+
+          // --- 输入处理 ---
+
+          const handleKeyDown = useCallback((e) => {
+            if (gameState !== 'PLAYING') return;
+
+            // Movement
+            if (['w', 'ArrowUp'].includes(e.key)) {
+              if (isMoldInBounds(cursor.x, cursor.y - 1, cursor.rotation)) setCursor(c => ({ ...c, y: c.y - 1 }));
+            }
+            if (['s', 'ArrowDown'].includes(e.key)) {
+              if (isMoldInBounds(cursor.x, cursor.y + 1, cursor.rotation)) setCursor(c => ({ ...c, y: c.y + 1 }));
+            }
+            if (['a', 'ArrowLeft'].includes(e.key)) {
+              if (isMoldInBounds(cursor.x - 1, cursor.y, cursor.rotation)) setCursor(c => ({ ...c, x: c.x - 1 }));
+            }
+            if (['d', 'ArrowRight'].includes(e.key)) {
+              if (isMoldInBounds(cursor.x + 1, cursor.y, cursor.rotation)) setCursor(c => ({ ...c, x: c.x + 1 }));
+            }
+
+            // Rotation - Q顺时针, E逆时针
+            if (['q', 'Q'].includes(e.key)) {
+              const nextRot = (cursor.rotation + 1) % 4; // 顺时针
+              if (isMoldInBounds(cursor.x, cursor.y, nextRot)) setCursor(c => ({ ...c, rotation: nextRot }));
+            }
+            if (['e', 'E'].includes(e.key)) {
+              const nextRot = (cursor.rotation - 1 + 4) % 4; // 逆时针
+              if (isMoldInBounds(cursor.x, cursor.y, nextRot)) setCursor(c => ({ ...c, rotation: nextRot }));
+            }
+
+            // Switching - R切换下一个mask
+            if (['r', 'R'].includes(e.key)) {
+              let next = currentMoldIdx;
+              do {
+                next = (next + 1) % molds.length;
+              } while (molds[next].status === 'BROKEN' && next !== currentMoldIdx);
+
+              if (molds[next].status === 'ACTIVE') {
+                setCurrentMoldIdx(next);
+                setCursor({ x: Math.floor(gridSize.cols/2), y: Math.floor(gridSize.rows/2), rotation: 0 });
+              }
+            }
+
+            // Action
+            if (['Enter', ' '].includes(e.key)) {
+              handleAction();
+            }
+          }, [cursor, molds, currentMoldIdx, gameState, gridSize]);
+
+          useEffect(() => {
+            window.addEventListener('keydown', handleKeyDown);
+            return () => window.removeEventListener('keydown', handleKeyDown);
+          }, [handleKeyDown]);
+
+
+          // --- Roguelite 奖励处理 ---
+
+          const handleReward = (type) => {
+            const newMolds = [...molds];
+            if (type === 'UPGRADE_LOWEST') {
+              // 找到当前生命值最低的mask（优先考虑活着的，如果都死了则选死去的）
+              let lowestIdx = 0;
+              let lowestHp = Infinity;
+              newMolds.forEach((m, idx) => {
+                if (m.hp < lowestHp) {
+                  lowestHp = m.hp;
+                  lowestIdx = idx;
+                }
+              });
+              // 增加2点上限并回满血
+              newMolds[lowestIdx].maxHp += 2;
+              newMolds[lowestIdx].hp = newMolds[lowestIdx].maxHp;
+              newMolds[lowestIdx].status = 'ACTIVE';
+            } else if (type === 'NEW_MOLD') {
+              // 新增一个3生命上限的mask
+              const keys = Object.keys(SHAPES);
+              const randomKey = keys[Math.floor(Math.random() * keys.length)];
+              newMolds.push({
+                type: randomKey,
+                maxHp: 3,
+                hp: 3,
+                status: 'ACTIVE',
+                id: `reward-${Date.now()}`
+              });
+            } else if (type === 'REPAIR_ALL') {
+              // 为所有mask恢复满生命值
+              newMolds.forEach(m => {
+                m.hp = m.maxHp;
+                m.status = 'ACTIVE';
+              });
+            }
+            
+            setLevel(l => l + 1);
+            setMolds(newMolds);
+            initLevel(level + 1, newMolds);
+          };
+
+
+          // --- 渲染部分 ---
+
+          const gemCount = grid.flat().filter(g => g).length;
+
+          return (
+            <div className="w-full h-screen text-white font-rajdhani overflow-hidden relative selection:bg-none">
+              {/* Ambient background glow */}
+              <div className="absolute inset-0 pointer-events-none">
+                <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[120px]"></div>
+                <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-purple-500/10 rounded-full blur-[100px]"></div>
+              </div>
+              
+              {/* Scanline CRT Effect */}
+              <div className="absolute inset-0 pointer-events-none z-50 scanlines opacity-30"></div>
+
+              {/* Main Layout */}
+              <div className={`flex h-full transition-transform duration-100 ${shake ? 'animate-shake' : ''}`}>
+                
+                {/* Left Sidebar: Deck */}
+                <div className="w-72 glass border-r border-white/5 p-5 flex flex-col gap-4 z-10">
+                  <div className="mb-4">
+                    <h1 className="text-2xl font-orbitron font-bold bg-gradient-to-r from-cyan-400 via-blue-400 to-purple-500 bg-clip-text text-transparent tracking-tight">
+                      POLY<br/>ETCH
+                    </h1>
+                    <div className="flex items-center gap-2 mt-2">
+                      <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                      <p className="text-xs text-slate-400 font-mono">SYS.VER.3.0 ONLINE</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex-1 overflow-y-auto space-y-3 custom-scrollbar pr-1">
+                    {molds.map((mold, idx) => (
+                      <div 
+                        key={mold.id}
+                        className={`p-4 rounded-xl transition-all duration-300 relative overflow-hidden ${
+                          idx === currentMoldIdx 
+                            ? 'glass-dark card-active border border-cyan-400/50' 
+                            : 'glass-dark border border-white/5 hover:border-white/10'
+                        } ${mold.status === 'BROKEN' ? 'opacity-40 grayscale' : ''} ${
+                          levelUpBonus && (levelUpBonus.moldId === mold.id || levelUpBonus.moldId === 'ALL')
+                            ? 'ring-2 ring-purple-400 shadow-[0_0_30px_rgba(168,85,247,0.5)]' 
+                            : ''
+                        }`}
+                      >
+                        {/* Level up bonus glow */}
+                        {levelUpBonus && (levelUpBonus.moldId === mold.id || levelUpBonus.moldId === 'ALL') && (
+                          <div className="absolute inset-0 bg-gradient-to-br from-purple-500/20 to-transparent pointer-events-none animate-pulse"></div>
+                        )}
+                        
+                        {/* Active indicator glow */}
+                        {idx === currentMoldIdx && (
+                          <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/10 to-transparent pointer-events-none"></div>
+                        )}
+                        
+                        <div className="flex justify-between items-center mb-3 relative">
+                          <span className={`text-base font-orbitron font-semibold ${
+                            mold.status === 'BROKEN' 
+                              ? 'line-through text-red-400' 
+                              : idx === currentMoldIdx 
+                                ? 'text-cyan-300' 
+                                : 'text-slate-200'
+                          }`}>
+                            {SHAPES[mold.type].name}
+                          </span>
+                          {idx === currentMoldIdx && (
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-[10px] text-cyan-400 uppercase tracking-wider">Active</span>
+                              <div className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(6,182,212,0.8)]"/>
+                            </div>
+                          )}
+                        </div>
+                        
+                        {/* HP Bar */}
+                        <div className="w-full h-3 bg-black/40 rounded-full overflow-hidden border border-white/5">
+                          <div 
+                            className={`h-full transition-all duration-300 rounded-full ${
+                              mold.hp / mold.maxHp < 0.3 
+                                ? 'bg-gradient-to-r from-red-600 to-red-400 shadow-[0_0_10px_rgba(239,68,68,0.5)]' 
+                                : 'bg-gradient-to-r from-emerald-600 to-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.5)]'
+                            }`} 
+                            style={{ width: `${(mold.hp / mold.maxHp) * 100}%` }}
+                          />
+                        </div>
+                        <div className="flex justify-between text-xs mt-2 relative">
+                          <span className="text-slate-500 font-medium">INTEGRITY</span>
+                          <span className={`font-mono font-bold ${
+                            mold.hp / mold.maxHp < 0.3 ? 'text-red-400' : 'text-emerald-400'
+                          }`}>{mold.hp}/{mold.maxHp}</span>
+                        </div>
+
+                        {mold.status === 'BROKEN' && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm rounded-xl">
+                            <div className="text-center">
+                              <Skull className="w-10 h-10 text-red-500 mx-auto mb-1" />
+                              <span className="text-xs text-red-400 font-orbitron">BROKEN</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="glass-dark rounded-xl p-4 space-y-2 mt-auto">
+                    <div className="text-xs text-slate-400 font-orbitron mb-2 uppercase tracking-wider">Controls</div>
+                    <div className="flex justify-between text-sm"><span className="text-slate-500">Move</span> <span className="text-slate-300 font-mono bg-slate-800/50 px-2 py-0.5 rounded">WASD</span></div>
+                    <div className="flex justify-between text-sm"><span className="text-slate-500">Rotate</span> <span className="text-slate-300 font-mono bg-slate-800/50 px-2 py-0.5 rounded">Q/E</span></div>
+                    <div className="flex justify-between text-sm"><span className="text-slate-500">Switch</span> <span className="text-slate-300 font-mono bg-slate-800/50 px-2 py-0.5 rounded">R</span></div>
+                    <div className="flex justify-between text-sm"><span className="text-slate-500">Action</span> <span className="text-slate-300 font-mono bg-slate-800/50 px-2 py-0.5 rounded">SPACE</span></div>
+                  </div>
+                </div>
+
+                {/* Center: Game View */}
+                <div className="flex-1 flex flex-col items-center justify-center relative bg-grid-pattern">
+                  
+                  {/* Level Up Bonus Notification */}
+                  {levelUpBonus && (
+                    <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] animate-fade-in">
+                      <div className="glass-dark rounded-2xl px-8 py-4 border border-purple-400/50 shadow-[0_0_40px_rgba(168,85,247,0.4)]">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-400/30 to-purple-600/20 flex items-center justify-center animate-pulse">
+                            <svg className="w-6 h-6 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                            </svg>
+                          </div>
+                          <div>
+                            <div className="text-purple-300 text-sm font-orbitron tracking-wider">LEVEL BONUS</div>
+                            <div className="text-white font-orbitron font-bold text-lg">
+                              {levelUpBonus.moldName} <span className="text-emerald-400">+1 HP</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* HUD */}
+                  <div className="absolute top-6 w-full px-12 flex justify-between items-start pointer-events-none z-10">
+                    <div className="glass-dark rounded-2xl px-6 py-4">
+                      <div className="text-xs text-cyan-400/70 uppercase tracking-[0.2em] font-orbitron mb-1">Target Gems</div>
+                      <div className="text-5xl font-orbitron font-black bg-gradient-to-b from-white to-slate-300 bg-clip-text text-transparent drop-shadow-[0_0_20px_rgba(255,255,255,0.3)]">
+                        {gemCount}
+                      </div>
+                    </div>
+                    
+                    <div className="flex gap-4">
+                       <div className="glass-dark rounded-xl px-5 py-3 text-center">
+                         <div className="text-[10px] text-slate-400 uppercase tracking-wider font-orbitron">Level</div>
+                         <div className="text-3xl font-orbitron font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">{level}</div>
+                       </div>
+                       <div className="glass-dark rounded-xl px-5 py-3 text-center">
+                         <div className="text-[10px] text-slate-400 uppercase tracking-wider font-orbitron">Grid</div>
+                         <div className="text-3xl font-orbitron font-bold text-slate-300">{gridSize.cols}×{gridSize.rows}</div>
+                       </div>
+                    </div>
+                  </div>
+
+                  {/* Game Grid Container */}
+                  <div className="relative neon-border rounded-2xl">
+                    <div className="glass-dark p-1.5 rounded-2xl">
+                      {/* The Grid */}
+                      <div 
+                        className="grid gap-1.5 bg-black/50 p-3 rounded-xl overflow-hidden relative"
+                        style={{ 
+                          gridTemplateColumns: `repeat(${gridSize.cols}, 3rem)`,
+                          gridTemplateRows: `repeat(${gridSize.rows}, 3rem)`
+                        }}
+                      >
+                        {grid.map((row, y) => row.map((gem, x) => (
+                          <div key={`${x}-${y}`} className="w-12 h-12 relative flex items-center justify-center rounded-lg bg-slate-900/50 border border-slate-800/50">
+                            {gem && (
+                              <div className={`w-10 h-10 rounded-lg transition-all duration-300 ${gem.css} gem-glow flex items-center justify-center`}>
+                                 {/* Inner highlight effect */}
+                                 <div className="w-full h-full rounded-lg border-t border-l border-white/30"></div>
+                              </div>
+                            )}
+                            {/* Grid cell subtle indicator */}
+                            {!gem && <div className="w-2 h-2 rounded-full bg-slate-800/50"></div>}
+                          </div>
+                        )))}
+
+                        {/* Cursor Overlay */}
+                        {gameState === 'PLAYING' && (
+                          <div 
+                            className="absolute pointer-events-none transition-all duration-100 ease-out z-20"
+                            style={{
+                              left: `calc(0.75rem + ${cursor.x * 3.375}rem)`, 
+                              top: `calc(0.75rem + ${cursor.y * 3.375}rem)`,
+                              width: '3rem',
+                              height: '3rem',
+                            }}
+                          >
+                            {/* Render shape relative to cursor position */}
+                            {getCurrentShapeCoords().map(([dx, dy], i) => {
+                               const isDamage = previewData.damage > 0;
+                               const borderColor = isDamage 
+                                 ? 'border-red-400 shadow-[0_0_20px_rgba(248,113,113,0.6),inset_0_0_15px_rgba(248,113,113,0.2)]' 
+                                 : 'border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.6),inset_0_0_15px_rgba(34,211,238,0.2)]';
+                               const bgColor = isDamage ? 'bg-red-500/15' : 'bg-cyan-400/15';
+                               
+                               return (
+                                <div
+                                  key={i}
+                                  className={`absolute w-12 h-12 border-2 rounded-lg box-border ${borderColor} ${bgColor} flex items-center justify-center backdrop-blur-sm transition-all duration-75`}
+                                  style={{
+                                    transform: `translate(${dx * 3.375}rem, ${dy * 3.375}rem)`,
+                                  }}
+                                >
+                                   {/* Crosshair center */}
+                                   {dx === 0 && dy === 0 && (
+                                     <div className={`w-2 h-2 rounded-full ${isDamage ? 'bg-red-400' : 'bg-cyan-400'} shadow-[0_0_8px_currentColor]`}/>
+                                   )}
+                                </div>
+                               );
+                            })}
+                            
+                            {/* Info Tag */}
+                            <div 
+                               className={`absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 py-1 text-xs font-orbitron font-bold rounded-full backdrop-blur-sm ${
+                                 previewData.damage > 0 
+                                   ? 'bg-red-500/90 text-white shadow-[0_0_15px_rgba(239,68,68,0.5)]' 
+                                   : 'bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-[0_0_15px_rgba(6,182,212,0.5)]'
+                               }`}
+                            >
+                              {previewData.damage > 0 
+                                ? `⚠ DAMAGE -${previewData.damage}` 
+                                : '✓ PERFECT'}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Floating Effects */}
+                    {effects.map(effect => (
+                      <div
+                        key={effect.id}
+                        className={`absolute text-lg font-orbitron font-bold animate-float pointer-events-none z-30 drop-shadow-lg ${
+                          effect.type === 'danger' 
+                            ? 'text-red-400 drop-shadow-[0_0_10px_rgba(248,113,113,0.8)]' 
+                            : 'text-cyan-400 drop-shadow-[0_0_10px_rgba(34,211,238,0.8)]'
+                        }`}
+                        style={{
+                          left: `${(effect.x + 1) * 3.375}rem`,
+                          top: `${effect.y * 3.375}rem`,
+                        }}
+                      >
+                        {effect.text}
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Level Clear Overlay */}
+                  {gameState === 'LEVEL_CLEAR' && (
+                    <div className="absolute inset-0 z-50 bg-black/70 backdrop-blur-md flex flex-col items-center justify-center animate-fade-in">
+                      {/* Celebration glow */}
+                      <div className="absolute inset-0 pointer-events-none">
+                        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-gradient-to-b from-amber-500/20 via-yellow-400/10 to-transparent rounded-full blur-[80px]"></div>
+                      </div>
+                      
+                      {/* Particle effects */}
+                      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                        {[...Array(12)].map((_, i) => (
+                          <div
+                            key={i}
+                            className="absolute w-2 h-2 rounded-full animate-pulse"
+                            style={{
+                              left: `${10 + Math.random() * 80}%`,
+                              top: `${10 + Math.random() * 80}%`,
+                              background: ['#fbbf24', '#34d399', '#60a5fa', '#f472b6'][i % 4],
+                              boxShadow: `0 0 20px ${['#fbbf24', '#34d399', '#60a5fa', '#f472b6'][i % 4]}`,
+                              animationDelay: `${i * 0.2}s`,
+                              animationDuration: `${1 + Math.random()}s`
+                            }}
+                          />
+                        ))}
+                      </div>
+                      
+                      <div className="relative mb-10">
+                        <div className="absolute inset-0 bg-gradient-to-r from-amber-400 to-yellow-300 blur-2xl opacity-30 animate-pulse"></div>
+                        <h2 className="relative text-5xl font-orbitron font-black bg-gradient-to-b from-amber-300 via-yellow-400 to-amber-500 bg-clip-text text-transparent tracking-wider">
+                          SECTOR CLEARED
+                        </h2>
+                        <p className="text-center text-amber-400/60 mt-2 font-orbitron text-sm tracking-widest">CHOOSE YOUR REWARD</p>
+                      </div>
+                      
+                      <div className="grid grid-cols-3 gap-5">
+                        {/* 奖励1: 强化血量最低的模具 +2 MaxHP 并满血 */}
+                        <button 
+                          onClick={() => handleReward('UPGRADE_LOWEST')}
+                          className="group relative p-6 glass-dark rounded-2xl border border-white/10 hover:border-emerald-400/50 transition-all duration-300 hover:scale-105 hover:shadow-[0_0_40px_rgba(52,211,153,0.3)]"
+                          style={{ animationDelay: '0.1s' }}
+                        >
+                          <div className="absolute inset-0 bg-gradient-to-b from-emerald-400/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl"></div>
+                          {/* Shine effect on hover */}
+                          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 overflow-hidden rounded-2xl">
+                            <div className="absolute -inset-full bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-12 group-hover:translate-x-[200%] transition-transform duration-1000"></div>
+                          </div>
+                          <div className="relative flex flex-col items-center gap-4">
+                            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-400/20 to-emerald-600/10 flex items-center justify-center group-hover:shadow-[0_0_30px_rgba(52,211,153,0.5)] transition-all duration-300 group-hover:scale-110">
+                              <Heart className="w-8 h-8 text-emerald-400 group-hover:animate-pulse" />
+                            </div>
+                            <div className="text-center">
+                              <div className="font-orbitron font-bold text-white text-lg group-hover:text-emerald-300 transition-colors">急救修复</div>
+                              <div className="text-sm text-slate-400 mt-2">
+                                血量最低模具<br/>
+                                <span className="text-emerald-400 font-semibold">+2 MaxHP & 满血</span>
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+
+                        {/* 奖励2: 新增模具 HP 3/3 */}
+                        <button 
+                          onClick={() => handleReward('NEW_MOLD')}
+                          className="group relative p-6 glass-dark rounded-2xl border border-white/10 hover:border-amber-400/50 transition-all duration-300 hover:scale-105 hover:shadow-[0_0_40px_rgba(251,191,36,0.3)]"
+                          style={{ animationDelay: '0.2s' }}
+                        >
+                          <div className="absolute inset-0 bg-gradient-to-b from-amber-400/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl"></div>
+                          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 overflow-hidden rounded-2xl">
+                            <div className="absolute -inset-full bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-12 group-hover:translate-x-[200%] transition-transform duration-1000"></div>
+                          </div>
+                          <div className="relative flex flex-col items-center gap-4">
+                            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400/20 to-amber-600/10 flex items-center justify-center group-hover:shadow-[0_0_30px_rgba(251,191,36,0.5)] transition-all duration-300 group-hover:scale-110">
+                              <RefreshCw className="w-8 h-8 text-amber-400 group-hover:animate-spin" style={{ animationDuration: '2s' }} />
+                            </div>
+                            <div className="text-center">
+                              <div className="font-orbitron font-bold text-white text-lg group-hover:text-amber-300 transition-colors">新增模具</div>
+                              <div className="text-sm text-slate-400 mt-2">
+                                随机获得新模具<br/>
+                                <span className="text-amber-400 font-semibold">HP 3/3</span>
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+
+                        {/* 奖励3: 恢复所有模具满血 */}
+                        <button 
+                          onClick={() => handleReward('REPAIR_ALL')}
+                          className="group relative p-6 glass-dark rounded-2xl border border-white/10 hover:border-blue-400/50 transition-all duration-300 hover:scale-105 hover:shadow-[0_0_40px_rgba(96,165,250,0.3)]"
+                          style={{ animationDelay: '0.3s' }}
+                        >
+                          <div className="absolute inset-0 bg-gradient-to-b from-blue-400/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl"></div>
+                          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 overflow-hidden rounded-2xl">
+                            <div className="absolute -inset-full bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-12 group-hover:translate-x-[200%] transition-transform duration-1000"></div>
+                          </div>
+                          <div className="relative flex flex-col items-center gap-4">
+                            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-400/20 to-blue-600/10 flex items-center justify-center group-hover:shadow-[0_0_30px_rgba(96,165,250,0.5)] transition-all duration-300 group-hover:scale-110">
+                              <Zap className="w-8 h-8 text-blue-400 group-hover:animate-pulse" />
+                            </div>
+                            <div className="text-center">
+                              <div className="font-orbitron font-bold text-white text-lg group-hover:text-blue-300 transition-colors">全体回复</div>
+                              <div className="text-sm text-slate-400 mt-2">
+                                所有模具<br/>
+                                <span className="text-blue-400 font-semibold">恢复满生命</span>
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Game Over Overlay */}
+                  {gameState === 'GAME_OVER' && (
+                    <div className="absolute inset-0 z-50 bg-gradient-to-b from-red-950/95 to-black/95 backdrop-blur-md flex flex-col items-center justify-center text-center animate-fade-in">
+                       {/* Danger glow */}
+                       <div className="absolute inset-0 pointer-events-none">
+                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-red-600/20 rounded-full blur-[100px] animate-pulse"></div>
+                       </div>
+                       
+                       <div className="relative">
+                         <div className="absolute inset-0 bg-red-500 blur-3xl opacity-30 animate-pulse"></div>
+                         <Skull className="relative w-28 h-28 text-red-500 mb-6 drop-shadow-[0_0_30px_rgba(239,68,68,0.6)]" />
+                       </div>
+                       <h2 className="text-5xl font-orbitron font-black bg-gradient-to-b from-red-400 to-red-600 bg-clip-text text-transparent mb-3">SYSTEM FAILURE</h2>
+                       <p className="text-red-300/70 mb-10 font-orbitron text-sm tracking-widest">ALL MOLDS DESTROYED</p>
+                       <button 
+                         onClick={startGame}
+                         className="btn-glow relative px-10 py-4 bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-orbitron font-bold rounded-xl tracking-wider transition-all duration-300 shadow-[0_0_30px_rgba(239,68,68,0.4)] hover:shadow-[0_0_50px_rgba(239,68,68,0.6)] hover:scale-105"
+                       >
+                         REBOOT SYSTEM
+                       </button>
+                    </div>
+                  )}
+                  
+                   {/* Start Screen */}
+                   {gameState === 'START' && (
+                    <div className="absolute inset-0 z-50 flex flex-col items-center justify-center text-center">
+                       {/* Animated background */}
+                       <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                         <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-cyan-500/10 rounded-full blur-[120px] animate-pulse"></div>
+                         <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-purple-500/10 rounded-full blur-[100px] animate-pulse" style={{animationDelay: '1s'}}></div>
+                         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-500/5 rounded-full blur-[150px]"></div>
+                       </div>
+                       
+                       <div className="relative mb-10">
+                         <div className="absolute -inset-8 bg-gradient-to-r from-cyan-500/30 via-blue-500/20 to-purple-500/30 blur-3xl rounded-full"></div>
+                         <h1 className="relative text-7xl font-orbitron font-black bg-gradient-to-b from-cyan-300 via-blue-400 to-purple-500 bg-clip-text text-transparent leading-tight">
+                           POLY<br/>ETCH
+                         </h1>
+                         <div className="flex items-center justify-center gap-3 mt-4">
+                           <div className="h-px w-12 bg-gradient-to-r from-transparent to-cyan-400"></div>
+                           <span className="text-cyan-400/60 text-xs font-orbitron tracking-[0.3em]">俄罗斯消除</span>
+                           <div className="h-px w-12 bg-gradient-to-l from-transparent to-cyan-400"></div>
+                         </div>
+                       </div>
+                       
+                       <div className="relative max-w-lg glass-dark rounded-2xl p-6 mb-10 text-left border border-white/5">
+                         <div className="absolute -top-3 left-6 px-3 py-1 bg-cyan-500/20 rounded-full border border-cyan-400/30">
+                           <span className="text-cyan-400 text-xs font-orbitron">MISSION BRIEFING</span>
+                         </div>
+                         <div className="space-y-4 mt-2 text-base">
+                           <p className="flex items-start gap-3">
+                             <span className="text-cyan-400 text-lg">◆</span>
+                             <span><strong className="text-white font-semibold">目标：</strong><span className="text-slate-300">消除区域内所有彩色宝石</span></span>
+                           </p>
+                           <p className="flex items-start gap-3">
+                             <span className="text-blue-400 text-lg">◆</span>
+                             <span><strong className="text-white font-semibold">机制：</strong><span className="text-slate-300">使用模具覆盖宝石，数量最多的颜色将被消除</span></span>
+                           </p>
+                           <p className="flex items-start gap-3">
+                             <span className="text-amber-400 text-lg">◆</span>
+                             <span><strong className="text-white font-semibold">警告：</strong><span className="text-slate-300">覆盖空格或非目标颜色会对模具造成伤害</span></span>
+                           </p>
+                         </div>
+                       </div>
+
+                       <button 
+                         onClick={startGame}
+                         className="btn-glow group relative px-12 py-4 bg-gradient-to-r from-cyan-600 via-blue-600 to-cyan-600 hover:from-cyan-500 hover:via-blue-500 hover:to-cyan-500 text-white font-orbitron font-bold text-lg rounded-xl tracking-wider transition-all duration-300 shadow-[0_0_40px_rgba(6,182,212,0.4)] hover:shadow-[0_0_60px_rgba(6,182,212,0.6)] hover:scale-105"
+                       >
+                         <span className="relative z-10 flex items-center gap-3">
+                           <Play className="w-5 h-5 fill-current"/>
+                           开始游戏
+                         </span>
+                       </button>
+                       
+                       <p className="mt-6 text-slate-500 text-sm font-mono">Press SPACE or click to start</p>
+                    </div>
+                  )}
+
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<PolyEtch />);
+    </script>
+</body>
+</html>
